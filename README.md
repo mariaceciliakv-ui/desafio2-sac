@@ -59,28 +59,3 @@ Na base analisada, **53,08%** dos chamados (`22.295`) foram resolvidos no primei
 4. **Segmentar filas por porte de cliente:** Criar tratamento diferenciado para `grande_empresa` e acompanhar de perto `pequena_empresa` (onde a mediana da nota é `3,0`).
 
 ---
-
-## Estrutura do Repositório
-
-```text
-├── clientes.csv
-├── chamados.csv
-├── analise_sac_fcr.py              # Script passo a passo de análise e gráfico
-├── oliveira_bpo_sac_apresentacao.html  # Página executiva interativa (estilo LinkedIn)
-├── fcr_nota_satisfacao.png         # Gráfico comparativo da nota de satisfação por FCR
-└── README.md
-```
-
----
-
-## Como Executar
-
-```bash
-# 1. Instale as dependências
-pip install pandas numpy matplotlib seaborn
-
-# 2. Execute o script de análise estatística
-python analise_sac_fcr.py
-```
-
-Para visualizar a apresentação, basta abrir o arquivo `oliveira_bpo_sac_apresentacao.html` no navegador.
