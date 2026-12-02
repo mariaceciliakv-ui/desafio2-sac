@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Oliveira BPO Soluções — Diagnóstico de SAC &amp; Estatística com Python</title>
+
+  <!-- Fonte Inter via Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Chart.js via CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+          },
+          colors: {
+            navy: '#0A1930',
+            steel: '#2B5C8F',
+            silver: '#C0C6CE',
+            surface: '#F3F6F8',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Estilo executivo inspirado na interface limpa do LinkedIn */
+    body {
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: #F3F6F8;
+      color: #0A1930;
+    }
+
+    .card-linkedin {
+      background-color: #FFFFFF;
+      border: 1px solid #C0C6CE;
+      border-radius: 12px;
+      box-shadow: 0 1px 3px rgba(10, 25, 48, 0.06);
+    }
+
+    .tab-btn {
+      transition: all 0.2s ease;
+    }
+
+    .tab-btn.active {
+      background-color: #0A1930;
+      color: #FFFFFF;
+      border-color: #0A1930;
+    }
+
+    .filter-pill.active {
+      background-color: #2B5C8F;
+      color: #FFFFFF;
+      border-color: #2B5C8F;
+    }
+
+    /* Ajustes de impressão para exportar como PDF limpo */
+    @media print {
+      body {
+        background-color: #FFFFFF !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .tab-panel {
+        display: block !important;
+        page-break-inside: avoid;
+      }
+      .card-linkedin {
+        box-shadow: none !important;
+        border: 1px solid #CBD5E1 !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased">
+
+  <!-- Barra Superior Fixa (Estilo LinkedIn Corporativo) -->
+  <header class="sticky top-0 z-30 bg-[#FFFFFF] border-b border-[#C0C6CE] shadow-sm no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Identidade da Empresa -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-lg bg-[#0A1930] flex items-center justify-center text-[#FFFFFF] font-extrabold text-base tracking-tight shrink-0">
+          OB
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="font-bold text-[#0A1930] text-base sm:text-lg leading-tight">Oliveira BPO Soluções</span>
+            <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[#F3F6F8] text-[#2B5C8F] border border-[#C0C6CE]">
+              Desafio 2 • Tema 04 (SAC)
+            </span>
+          </div>
+          <p class="text-xs text-slate-600">Estatística com Python • Experiência do Cliente &amp; Governança Operacional</p>
+        </div>
+      </div>
+
+      <!-- Ações Rápidas: Baixar HTML e Imprimir/Salvar PDF -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <button
+          id="btnDownloadHtml"
+          type="button"
+          class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-[#F3F6F8] hover:bg-slate-200 text-[#0A1930] border border-[#C0C6CE] transition cursor-pointer flex items-center gap-1.5"
+          title="Baixar o código HTML completo desta apresentação"
+        >
+          <span>Baixar HTML</span>
+        </button>
+        <button
+          id="btnPrintPdf"
+          type="button"
+          class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-[#2B5C8F] hover:bg-[#0A1930] text-[#FFFFFF] transition cursor-pointer flex items-center gap-1.5"
+          title="Abrir janela de impressão para salvar em PDF"
+        >
+          <span>Exportar PDF</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Banner Executivo Principal -->
+  <section class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+    <div class="card-linkedin overflow-hidden">
+      <!-- Faixa superior em azul-marinho profundo e azul-aço -->
+      <div class="bg-gradient-to-r from-[#0A1930] via-[#132B4E] to-[#2B5C8F] text-[#FFFFFF] p-6 sm:p-8">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+          <div class="max-w-3xl space-y-2.5">
+            <div class="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider px-3 py-1 rounded-full bg-white/10 border border-white/20 text-[#F3F6F8]">
+              <span>Apresentação Executiva • CX &amp; Operações de SAC</span>
+            </div>
+            <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight leading-snug">
+              Como Reduzir o Tempo de Atendimento sem Derrubar a Satisfação do Cliente
+            </h1>
+            <p class="text-sm sm:text-base text-slate-200 leading-relaxed">
+              Diagnóstico estatístico baseado em <strong class="text-white">clientes.csv</strong> (10.400 linhas) e
+              <strong class="text-white">chamados.csv</strong> (42.000 linhas), avaliando o impacto da resolução no primeiro
+              contato (<strong class="text-white">FCR</strong>), segmentos, motivos e alinhamento ao canal preferido.
+            </p>
+          </div>
+
+          <!-- Cartão de Destaque Chave -->
+          <div class="bg-[#FFFFFF] text-[#0A1930] rounded-xl p-4 sm:p-5 border border-[#C0C6CE] lg:w-80 shrink-0">
+            <p class="text-xs font-bold uppercase tracking-wider text-[#2B5C8F]">Descoberta Central (FCR)</p>
+            <div class="mt-2 flex items-baseline justify-between gap-2">
+              <div>
+                <span class="text-2xl font-extrabold text-[#2B5C8F]">4,24</span>
+                <span class="text-xs text-slate-500 block">Nota média (FCR True)</span>
+              </div>
+              <span class="text-sm font-bold text-slate-400">vs.</span>
+              <div class="text-right">
+                <span class="text-2xl font-extrabold text-[#0A1930]">2,60</span>
+                <span class="text-xs text-slate-500 block">Nota média (FCR False)</span>
+              </div>
+            </div>
+            <p class="mt-3 pt-2.5 border-t border-[#F3F6F8] text-xs text-slate-600 leading-relaxed">
+              Com FCR em <strong>53,08%</strong>, resolver no 1º contato eleva a satisfação em <strong>+1,64 ponto</strong> e reduz o tempo médio de <strong>23,40 min</strong> para <strong>8,71 min</strong>.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- KPIs Executivos em Grade -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#C0C6CE] bg-[#FFFFFF]">
+        <div class="p-5">
+          <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Volume Analisado</p>
+          <p class="mt-1 text-2xl font-extrabold text-[#0A1930]">42.000 <span class="text-sm font-semibold text-[#2B5C8F]">chamados</span></p>
+          <p class="mt-1 text-xs text-slate-600">10.400 clientes • 0 nulos • 0 órfãos (FK íntegra)</p>
+        </div>
+        <div class="p-5">
+          <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Tempo de Atendimento</p>
+          <p class="mt-1 text-2xl font-extrabold text-[#0A1930]">15,60 <span class="text-sm font-semibold text-[#2B5C8F]">min (média)</span></p>
+          <p class="mt-1 text-xs text-slate-600">Mediana 13,00 min • Moda 8 e 9 • DP 11,35 min (máx. 101)</p>
+        </div>
+        <div class="p-5">
+          <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Nota de Satisfação</p>
+          <p class="mt-1 text-2xl font-extrabold text-[#0A1930]">3,47 <span class="text-sm font-semibold text-[#2B5C8F]">/ 5,00 (média)</span></p>
+          <p class="mt-1 text-xs text-slate-600">Mediana 4,00 • Moda 4 • DP 1,14 • Var. 1,29</p>
+        </div>
+        <div class="p-5">
+          <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Canal Preferido Atendido</p>
+          <p class="mt-1 text-2xl font-extrabold text-[#2B5C8F]">28,76%</p>
+          <p class="mt-1 text-xs text-slate-600">12.078 no canal preferido • 71,24% em outro canal</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Navegação por Abas Interativas -->
+  <nav class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-6 no-print" aria-label="Seções da apresentação">
+    <div class="flex flex-wrap gap-2 bg-[#FFFFFF] p-2 rounded-xl border border-[#C0C6CE]">
+      <button type="button" data-tab="tab-visao-geral" class="tab-btn active px-4 py-2 rounded-lg text-sm font-semibold border border-transparent text-[#0A1930] hover:bg-[#F3F6F8] cursor-pointer">
+        1. Raio-X &amp; Estatística Geral
+      </button>
+      <button type="button" data-tab="tab-fcr-segmentos" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold border border-transparent text-[#0A1930] hover:bg-[#F3F6F8] cursor-pointer">
+        2. FCR, Segmentos &amp; Motivos
+      </button>
+      <button type="button" data-tab="tab-insights" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold border border-transparent text-[#0A1930] hover:bg-[#F3F6F8] cursor-pointer">
+        3. 4 Insights &amp; Recomendações
+      </button>
+      <button type="button" data-tab="tab-linkedin" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold border border-transparent text-[#0A1930] hover:bg-[#F3F6F8] cursor-pointer">
+        4. Postagem Pronta para LinkedIn
+      </button>
+    </div>
+  </nav>
+
+  <!-- Conteúdo Principal -->
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 flex-1">
+
+    <!-- ===================================================================== -->
+    <!-- ABA 1: RAIO-X DE QUALIDADE DOS DADOS + ESTATÍSTICA GERAL + GRÁFICOS -->
+    <!-- ===================================================================== -->
+    <section id="tab-visao-geral" class="tab-panel space-y-6">
+
+      <!-- 1. Raio-X e Qualidade dos Dados -->
+      <div class="card-linkedin p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-4 border-b border-[#F3F6F8]">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-[#2B5C8F]">Etapa 1 • Governança &amp; Integridade</span>
+            <h2 class="text-xl font-bold text-[#0A1930] mt-0.5">Raio-X e Qualidade dos Dados</h2>
+          </div>
+          <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-[#F3F6F8] text-[#0A1930] border border-[#C0C6CE]">
+            Chave Estrangeira: cliente_id (100% Íntegra)
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-5">
+          <div class="p-4 rounded-xl bg-[#F3F6F8] border border-[#C0C6CE]">
+            <h3 class="font-bold text-sm text-[#0A1930]">clientes.csv (Dimensão)</h3>
+            <ul class="mt-2 space-y-1.5 text-xs sm:text-sm text-slate-700">
+              <li>• <strong>10.400 linhas</strong> e <strong>4 colunas</strong></li>
+              <li>• <strong>0 valores nulos</strong> (<code>isna().sum() == 0</code>)</li>
+              <li>• <strong>0 órfãos:</strong> 100% dos <code>cliente_id</code> nos chamados existem em clientes</li>
+            </ul>
+          </div>
+
+          <div class="p-4 rounded-xl bg-[#F3F6F8] border border-[#C0C6CE]">
+            <h3 class="font-bold text-sm text-[#0A1930]">chamados.csv (Fato)</h3>
+            <ul class="mt-2 space-y-1.5 text-xs sm:text-sm text-slate-700">
+              <li>• <strong>42.000 linhas</strong> e <strong>8 colunas</strong></li>
+              <li>• <strong>0 valores nulos</strong> em todas as colunas</li>
+              <li>• <code>nota_satisfacao</code> válida de <strong>1 a 5</strong> (mín. 1, máx. 5)</li>
+            </ul>
+          </div>
+
+          <div class="p-4 rounded-xl bg-[#F3F6F8] border border-[#C0C6CE]">
+            <h3 class="font-bold text-sm text-[#0A1930]">Valores Únicos Validados</h3>
+            <ul class="mt-2 space-y-1.5 text-xs sm:text-sm text-slate-700">
+              <li>• <strong>Segmento:</strong> <code>pessoa_fisica</code>, <code>pequena_empresa</code>, <code>grande_empresa</code></li>
+              <li>• <strong>Canal / Preferido:</strong> <code>email</code>, <code>telefone</code>, <code>chat</code>, <code>presencial</code></li>
+              <li>• <strong>Motivo:</strong> <code>reclamacao</code>, <code>cancelamento</code>, <code>solicitacao_tecnica</code>, <code>elogio</code>, <code>duvida</code></li>
+              <li>• <strong>FCR:</strong> <code>True</code> / <code>False</code></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Estatística Geral (Tendência Central + Dispersão) -->
+      <div class="card-linkedin p-6">
+        <div class="pb-4 border-b border-[#F3F6F8]">
+          <span class="text-xs font-bold uppercase tracking-wider text-[#2B5C8F]">Etapa 2 • Tendência Central &amp; Dispersão</span>
+          <h2 class="text-xl font-bold text-[#0A1930] mt-0.5">Estatística Geral da Operação (42.000 Chamados)</h2>
+          <p class="text-xs sm:text-sm text-slate-600 mt-1">
+            Combinamos tendência central (média, mediana, moda) e dispersão (desvio padrão, variância, amplitude / mín–máx). O tempo de atendimento é assimétrico à direita (média 15,60 min &gt; mediana 13,00 min).
+          </p>
+        </div>
+
+        <div class="overflow-x-auto mt-5">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="bg-[#0A1930] text-[#FFFFFF]">
+                <th class="py-3 px-4 rounded-tl-lg font-semibold">Variável Analisada</th>
+                <th class="py-3 px-3 font-semibold text-right">Média</th>
+                <th class="py-3 px-3 font-semibold text-right">Mediana</th>
+                <th class="py-3 px-3 font-semibold text-center">Moda</th>
+                <th class="py-3 px-3 font-semibold text-right">Desvio Padrão</th>
+                <th class="py-3 px-3 font-semibold text-right">Variância</th>
+                <th class="py-3 px-3 font-semibold text-center">Mín – Máx</th>
+                <th class="py-3 px-4 rounded-tr-lg font-semibold text-right">Amplitude</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#C0C6CE]">
+              <tr class="hover:bg-[#F3F6F8]">
+                <td class="py-3.5 px-4 font-bold text-[#0A1930]">tempo_atendimento_min</td>
+                <td class="py-3.5 px-3 text-right font-semibold text-[#2B5C8F]">15,60 min</td>
+                <td class="py-3.5 px-3 text-right">13,00 min</td>
+                <td class="py-3.5 px-3 text-center">8 e 9 min</td>
+                <td class="py-3.5 px-3 text-right">11,35 min</td>
+                <td class="py-3.5 px-3 text-right">128,90 min²</td>
+                <td class="py-3.5 px-3 text-center">1 – 101 min</td>
+                <td class="py-3.5 px-4 text-right font-semibold">100 min</td>
+              </tr>
+              <tr class="hover:bg-[#F3F6F8]">
+                <td class="py-3.5 px-4 font-bold text-[#0A1930]">nota_satisfacao</td>
+                <td class="py-3.5 px-3 text-right font-semibold text-[#2B5C8F]">3,47</td>
+                <td class="py-3.5 px-3 text-right">4,00</td>
+                <td class="py-3.5 px-3 text-center">4</td>
+                <td class="py-3.5 px-3 text-right">1,14</td>
+                <td class="py-3.5 px-3 text-right">1,29</td>
+                <td class="py-3.5 px-3 text-center">1 – 5</td>
+                <td class="py-3.5 px-4 text-right font-semibold">4</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 3. Gráficos Interativos (FCR vs Satisfação & Tempo) -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="card-linkedin p-6">
+          <div class="mb-3">
+            <span class="text-xs font-bold uppercase tracking-wider text-[#2B5C8F]">Gráfico Interativo 1</span>
+            <h3 class="text-lg font-bold text-[#0A1930]">Nota de Satisfação por FCR (Média vs. Mediana)</h3>
+            <p class="text-xs text-slate-600">Resolvido no 1º contato (True: 53,08%) vs. Não resolvido (False: 46,92%)</p>
+          </div>
+          <div class="relative h-72 w-full">
+            <canvas id="chartFcrSatisfacao"></canvas>
+          </div>
+        </div>
+
+        <div class="card-linkedin p-6">
+          <div class="mb-3">
+            <span class="text-xs font-bold uppercase tracking-wider text-[#2B5C8F]">Gráfico Interativo 2</span>
+            <h3 class="text-lg font-bold text-[#0A1930]">Tempo de Atendimento (min) por FCR</h3>
+            <p class="text-xs text-slate-600">Comparação de média, mediana e desvio padrão entre FCR True e False</p>
+          </div>
+          <div class="relative h-72 w-full">
+            <canvas id="chartFcrTempo"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- ABA 2: SEGMENTAÇÃO POR FCR, MERGE POR SEGMENTO, MOTIVO E CANAL       -->
+    <!-- ===================================================================== -->
+    <section id="tab-fcr-segmentos" class="tab-panel hidden space-y-6">
+
+      <!-- Segmentação por FCR -->
+      <div class="card-linkedin p-6">
+        <div class="pb-4 border-b border-[#F3F6F8]">
+          <span class="text-xs font-bold uppercase tracking-wider text-[#2B5C8F]">Resolução no Primeiro Contato</span>
+          <h2 class="text-xl font-bold text-[#0A1930] mt-0.5">Comparação: FCR = True (53,08%) vs. FCR = False (46,92%)</h2>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5 mt-5">
+          <div class="p-5 rounded-xl border-2 border-[#2B5C8F] bg-[#F3F6F8]/60">
+            <div class="flex items-center justify-between">
+              <span class="text-sm font-extrabold text-[#2B5C8F] uppercase">resolvido_primeiro_contato = True</span>
+              <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-[#2B5C8F] text-white">53,08% • 22.295 chamados</span>
+            </div>
+            <div class="grid grid-cols-2 gap-4 mt-4">
+              <div class="bg-white p-3.5 rounded-lg border border-[#C0C6CE]">
+                <p class="text-xs text-slate-500 font-semibold">nota_satisfacao</p>
+                <p class="text-xl font-extrabold text-[#0A1930] mt-0.5">Média 4,24</p>
+                <p class="text-xs text-slate-600 mt-1">Mediana: <strong>4,00</strong> • DP: <strong>0,74</strong></p>
+              </div>
+              <div class="bg-white p-3.5 rounded-lg border border-[#C0C6CE]">
+                <p class="text-xs text-slate-500 font-semibold">tempo_atendimento_min</p>
+                <p class="text-xl font-extrabold text-[#0A1930] mt-0.5">Média 8,71 min</p>
+                <p class="text-xs text-slate-600 mt-1">Mediana: <strong>9,00 min</strong> • DP: <strong>4,30 min</strong></p>
+              </div>
+            </div>
+          </div>
+
+          <div class="p-5 rounded-xl border border-[#C0C6CE] bg-[#F3F6F8]/60">
+            <div class="flex items-center justify-between">
+              <span class="text-sm font-extrabold text-[#0A1930] uppercase">resolvido_primeiro_contato = False</span>
+              <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-[#0A1930] text-white">46,92% • 19.705 chamados</span>
+            </div>
+            <div class="grid grid-cols-2 gap-4 mt-4">
+              <div class="bg-white p-3.5 rounded-lg border border-[#C0C6CE]">
+                <p class="text-xs text-slate-500 font-semibold">nota_satisfacao</p>
+                <p class="text-xl font-extrabold text-[#0A1930] mt-0.5">Média 2,60</p>
+                <p class="text-xs text-slate-600 mt-1">Mediana: <strong>3,00</strong> • DP: <strong>0,84</strong></p>
+              </div>
+              <div class="bg-white p-3.5 rounded-lg border border-[#C0C6CE]">
+                <p class="text-xs text-slate-500 font-semibold">tempo_atendimento_min</p>
+                <p class="text-xl font-extrabold text-[#0A1930] mt-0.5">Média 23,40 min</p>
+                <p class="text-xs text-slate-600 mt-1">Mediana: <strong>22,00 min</strong> • DP: <strong>11,80 min</strong></p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Análise Após Merge por cliente_id: Segmento e Motivo com Filtro Interativo -->
+      <div class="card-linkedin p-6">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 pb-4 border-b border-[#F3F6F8]">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-[#2B5C8F]">Merge por cliente_id</span>
+            <h2 class="text-xl font-bold text-[#0A1930] mt-0.5">Desempenho por Segmento, Motivo e Canal Preferido</h2>
+            <p class="text-xs sm:text-sm text-slate-600 mt-1">
+              Apenas <strong>28,76%</strong> (12.078 chamados) foram atendidos no <code>canal_preferido</code> (71,24% fora do canal preferido).
+            </p>
+          </div>
+
+          <!-- Botões de Filtro Interativo -->
+          <div class="flex flex-wrap gap-2 no-print" id="filtroRecorteContainer">
+            <button type="button" data-filter="todos" class="filter-pill active px-3 py-1.5 rounded-lg text-xs font-semibold border border-[#C0C6CE] text-[#0A1930] cursor-pointer">
+              Todos os Recortes
+            </button>
+            <button type="button" data-filter="segmento" class="filter-pill px-3 py-1.5 rounded-lg text-xs font-semibold border border-[#C0C6CE] text-[#0A1930] cursor-pointer">
+              Segmentos
+            </button>
+            <button type="button" data-filter="motivo" class="filter-pill px-3 py-1.5 rounded-lg text-xs font-semibold border border-[#C0C6CE] text-[#0A1930] cursor-pointer">
+              Motivos
+            </button>
+            <button type="button" data-filter="atencao" class="filter-pill px-3 py-1.5 rounded-lg text-xs font-semibold border border-[#C0C6CE] text-[#0A1930] cursor-pointer">
+              Foco: Cancelamento &amp; Reclamação
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto mt-5">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm" id="tabelaMerge">
+            <thead>
+              <tr class="bg-[#0A1930] text-[#FFFFFF]">
+                <th class="py-3 px-4 rounded-tl-lg font-semibold">Categoria</th>
+                <th class="py-3 px-3 font-semibold">Recorte</th>
+                <th class="py-3 px-3 font-semibold text-right">Chamados</th>
+                <th class="py-3 px-3 font-semibold text-right">% Base</th>
+                <th class="py-3 px-3 font-semibold text-right">FCR (%)</th>
+                <th class="py-3 px-3 font-semibold text-right">Tempo Médio (DP)</th>
+                <th class="py-3 px-3 font-semibold text-right">Nota Média / Mediana</th>
+                <th class="py-3 px-4 rounded-tr-lg font-semibold text-right">Canal Pref. (%)</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#C0C6CE]" id="corpoTabelaMerge">
+              <!-- Preenchido via JavaScript com todos os dados exatos -->
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Gráfico por Motivo -->
+        <div class="mt-7 pt-6 border-t border-[#F3F6F8]">
+          <h3 class="text-base font-bold text-[#0A1930] mb-1">FCR (%) e Aderência ao Canal Preferido (%) por Motivo</h3>
+          <p class="text-xs text-slate-600 mb-4">Comparação entre os 5 motivos de chamado na base consolidada.</p>
+          <div class="relative h-72 w-full">
+            <canvas id="chartMotivos"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- ABA 3: 4 INSIGHTS ESTRUTURADOS COM RECOMENDAÇÕES PRÁTICAS           -->
+    <!-- ===================================================================== -->
+    <section id="tab-insights" class="tab-panel hidden space-y-6">
+      <div class="card-linkedin p-6">
+        <div class="pb-4 border-b border-[#F3F6F8]">
+          <span class="text-xs font-bold uppercase tracking-wider text-[#2B5C8F]">Do Número à Decisão</span>
+          <h2 class="text-xl font-bold text-[#0A1930] mt-0.5">4 Insights Estruturados para a Operação de SAC</h2>
+          <p class="text-xs sm:text-sm text-slate-600 mt-1">
+            Cada insight combina ao menos duas medidas estatísticas da análise com uma recomendação prática aplicável pela Oliveira BPO Soluções.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5 mt-5">
+          <!-- Insight 1 -->
+          <article class="p-5 rounded-xl bg-[#F3F6F8] border border-[#C0C6CE] flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-extrabold uppercase px-2.5 py-0.5 rounded bg-[#0A1930] text-white">Insight 01</span>
+                <span class="text-xs font-semibold text-[#2B5C8F]">FCR • Satisfação &amp; Tempo</span>
+              </div>
+              <h3 class="text-base font-bold text-[#0A1930] mt-2.5">
+                Resolver no 1º contato eleva a nota em +1,64 ponto e reduz o tempo médio em 62,8%
+              </h3>
+              <p class="text-xs sm:text-sm text-slate-700 mt-2 leading-relaxed">
+                <strong>Métricas:</strong> Em <code>resolvido_primeiro_contato == True</code> (53,08%), a nota média é <strong>4,24</strong> (mediana 4,00; DP 0,74) e o tempo médio é <strong>8,71 min</strong> (DP 4,30 min), contra nota média de <strong>2,60</strong> (mediana 3,00; DP 0,84) e tempo médio de <strong>23,40 min</strong> (DP 11,80 min) em <code>False</code>. Entre os motivos, <code>solicitacao_tecnica</code> tem o menor FCR (<strong>52,30%</strong>) e maior tempo médio (<strong>15,71 min</strong>).
+              </p>
+            </div>
+            <div class="mt-4 pt-3 border-t border-[#C0C6CE] text-xs sm:text-sm text-[#0A1930]">
+              <strong>Recomendação prática:</strong> Capacitar o 1º nível com árvores de diagnóstico e alçada direta para <code>solicitacao_tecnica</code> e <code>duvida</code> (FCR de 52,90%), elevando o FCR antes de impor cortes lineares no tempo de atendimento.
+            </div>
+          </article>
+
+          <!-- Insight 2 -->
+          <article class="p-5 rounded-xl bg-[#F3F6F8] border border-[#C0C6CE] flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-extrabold uppercase px-2.5 py-0.5 rounded bg-[#0A1930] text-white">Insight 02</span>
+                <span class="text-xs font-semibold text-[#2B5C8F]">Dispersão &amp; Cauda Longa</span>
+              </div>
+              <h3 class="text-base font-bold text-[#0A1930] mt-2.5">
+                Chamados sem FCR concentram a cauda longa e ampliam a dispersão do tempo
+              </h3>
+              <p class="text-xs sm:text-sm text-slate-700 mt-2 leading-relaxed">
+                <strong>Métricas:</strong> O tempo geral registra <strong>média de 15,60 min</strong>, <strong>mediana de 13,00 min</strong>, <strong>desvio padrão de 11,35 min</strong> e <strong>amplitude de 100 min</strong> (mín. 1 min; máx. 101 min). Nos chamados com FCR <code>False</code>, o tempo médio alcança <strong>23,40 min</strong> e <strong>DP de 11,80 min</strong> (máx. 101 min), frente a <strong>8,71 min</strong> e <strong>DP de 4,30 min</strong> (máx. 16 min) em FCR <code>True</code>.
+              </p>
+            </div>
+            <div class="mt-4 pt-3 border-t border-[#C0C6CE] text-xs sm:text-sm text-[#0A1930]">
+              <strong>Recomendação prática:</strong> Implantar gatilho de roteamento/escalonamento aos <strong>15 minutos</strong> de atendimento para especialistas de nível 2 quando o caso não for resolvido no primeiro contato, contendo outliers acima de 30 minutos.
+            </div>
+          </article>
+
+          <!-- Insight 3 -->
+          <article class="p-5 rounded-xl bg-[#F3F6F8] border border-[#C0C6CE] flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-extrabold uppercase px-2.5 py-0.5 rounded bg-[#0A1930] text-white">Insight 03</span>
+                <span class="text-xs font-semibold text-[#2B5C8F]">Canal Preferido &amp; Retenção</span>
+              </div>
+              <h3 class="text-base font-bold text-[#0A1930] mt-2.5">
+                Apenas 28,76% dos chamados ocorrem no canal preferido em meio a alto volume crítico
+              </h3>
+              <p class="text-xs sm:text-sm text-slate-700 mt-2 leading-relaxed">
+                <strong>Métricas:</strong> Somente <strong>28,76%</strong> (12.078 de 42.000 chamados) acontecem no <code>canal_preferido</code> do cliente (71,24% em outro canal). Ao mesmo tempo, <code>reclamacao</code> (10.585 chamados; <strong>25,20%</strong>; nota média <strong>3,48</strong>; canal preferido 28,94%) e <code>cancelamento</code> (4.134 chamados; <strong>9,84%</strong>; nota média <strong>3,51</strong>; canal preferido 29,78%) somam <strong>35,04%</strong> da operação.
+              </p>
+            </div>
+            <div class="mt-4 pt-3 border-t border-[#C0C6CE] text-xs sm:text-sm text-[#0A1930]">
+              <strong>Recomendação prática:</strong> Destacar o <code>canal_preferido</code> na tela do analista e configurar roteamento e retorno ativo no canal de preferência — com prioridade em <code>cancelamento</code> e <code>reclamacao</code> para proteger a retenção.
+            </div>
+          </article>
+
+          <!-- Insight 4 -->
+          <article class="p-5 rounded-xl bg-[#F3F6F8] border border-[#C0C6CE] flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-extrabold uppercase px-2.5 py-0.5 rounded bg-[#0A1930] text-white">Insight 04</span>
+                <span class="text-xs font-semibold text-[#2B5C8F]">Segmentação de Clientes</span>
+              </div>
+              <h3 class="text-base font-bold text-[#0A1930] mt-2.5">
+                Segmentos corporativos exigem priorização e filas segmentadas por porte
+              </h3>
+              <p class="text-xs sm:text-sm text-slate-700 mt-2 leading-relaxed">
+                <strong>Métricas:</strong> <code>pessoa_fisica</code> lidera com <strong>75,08%</strong> (31.533 chamados; nota média 3,48, mediana 4,0; tempo médio 15,61 min). Já <code>pequena_empresa</code> (<strong>20,22%</strong>; 8.494 chamados) tem a menor nota média (<strong>3,45</strong>) e mediana <strong>3,0</strong>, enquanto <code>grande_empresa</code> (<strong>4,70%</strong>; 1.973 chamados) tem nota média <strong>3,49</strong> (mediana 4,0) e tempo médio de <strong>15,51 min</strong> (DP 11,42).
+              </p>
+            </div>
+            <div class="mt-4 pt-3 border-t border-[#C0C6CE] text-xs sm:text-sm text-[#0A1930]">
+              <strong>Recomendação prática:</strong> Estruturar filas dedicadas por segmento, assegurando SLA prioritário para <code>grande_empresa</code> e acompanhamento de qualidade para <code>pequena_empresa</code> para elevar sua mediana de satisfação de 3,0 para 4,0.
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- ABA 4: POSTAGEM PRONTA PARA LINKEDIN                                  -->
+    <!-- ===================================================================== -->
+    <section id="tab-linkedin" class="tab-panel hidden space-y-6">
+      <div class="card-linkedin p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-[#F3F6F8]">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-[#2B5C8F]">Comunicação Institucional • Oliveira BPO Soluções</span>
+            <h2 class="text-xl font-bold text-[#0A1930] mt-0.5">Postagem Pronta para LinkedIn</h2>
+            <p class="text-xs sm:text-sm text-slate-600 mt-1">
+              Texto estruturado conectando análise estatística em Python, FCR, qualidade de dados e governança operacional de SAC.
+            </p>
+          </div>
+
+          <button
+            id="btnCopiarPost"
+            type="button"
+            class="px-4 py-2.5 rounded-lg text-sm font-semibold bg-[#0A1930] hover:bg-[#2B5C8F] text-white transition cursor-pointer shrink-0"
+          >
+            Copiar Postagem
+          </button>
+        </div>
+
+        <!-- Mensagem de feedback visual (sem alert) -->
+        <div id="feedbackCopia" class="hidden mt-4 p-3 rounded-lg bg-[#F3F6F8] border border-[#2B5C8F] text-xs sm:text-sm font-semibold text-[#0A1930]">
+          Texto da postagem copiado para a área de transferência!
+        </div>
+
+        <!-- Prévia no estilo card do LinkedIn -->
+        <div class="mt-5 max-w-3xl mx-auto rounded-xl border border-[#C0C6CE] bg-white p-5 sm:p-6">
+          <div class="flex items-center gap-3 pb-4 border-b border-[#F3F6F8]">
+            <div class="w-12 h-12 rounded-full bg-[#0A1930] text-white font-extrabold flex items-center justify-center text-base shrink-0">
+              OB
+            </div>
+            <div>
+              <p class="font-bold text-[#0A1930] text-sm sm:text-base">Oliveira BPO Soluções</p>
+              <p class="text-xs text-slate-500">BPO de Atendimento, Experiência do Cliente (CX) &amp; Analytics • Agora</p>
+            </div>
+          </div>
+
+          <pre id="textoPostLinkedIn" class="mt-4 whitespace-pre-wrap font-sans text-xs sm:text-sm text-slate-800 leading-relaxed">Na Oliveira BPO Soluções, acreditamos que excelência em SAC nasce da união entre pessoas preparadas, processos bem desenhados e estatística aplicada à decisão.
+
+Analisamos 42.000 chamados e 10.400 clientes (100% de integridade na chave cliente_id e 0 valores nulos) para responder a um desafio clássico de CX: como reduzir o tempo de atendimento sem derrubar a satisfação?
+
+O que os números mostraram:
+• Tempo geral: média de 15,60 min, mediana de 13,00 min e desvio padrão de 11,35 min (com cauda longa chegando a 101 min nos casos sem resolução imediata).
+• FCR (Resolvido no 1º contato — 53,08% dos casos): quando resolvido no 1º contato, a nota média salta de 2,60 (mediana 3,00) para 4,24 (mediana 4,00), enquanto o tempo médio cai de 23,40 min para 8,71 min.
+• Canal preferido: apenas 28,76% dos chamados ocorreram no canal_preferido do cliente — uma oportunidade clara de roteamento inteligente, especialmente em reclamação (25,20% do volume) e cancelamento (9,84%).
+• Segmentos: em pequena_empresa (20,22% do volume), a nota média é 3,45 com mediana 3,0, reforçando a importância de filas segmentadas e acompanhamento próximo.
+
+A lição prática para a operação: reduzir tempo de forma sustentável exige aumentar o FCR com playbooks, autonomia no 1º nível e escalonamento ágil — não apressar atendimentos incompletos.
+
+#OliveiraBPOSolucoes #CustomerExperience #CX #SAC #BPO #Estatistica #Python #Pandas #GestaoOperacional #FCR</pre>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Rodapé da Página -->
+  <footer class="bg-[#FFFFFF] border-t border-[#C0C6CE] py-5 mt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-600">
+      <span><strong>Oliveira BPO Soluções</strong> — Apresentação Executiva • Desafio 2 (Estatística com Python — Tema 04: SAC)</span>
+      <span>Dados base: clientes.csv (10.400 linhas) &amp; chamados.csv (42.000 linhas)</span>
+    </div>
+  </footer>
+
+  <script>
+    // -----------------------------------------------------------------------
+    // 1. DADOS EXATOS DO MERGE POR cliente_id (SEGMENTOS E MOTIVOS)
+    // -----------------------------------------------------------------------
+    const dadosMerge = [
+      { tipo: 'segmento', categoria: 'Segmento', recorte: 'pessoa_fisica', chamados: '31.533', pctBase: '75,08%', fcr: '53,23%', fcrNum: 53.23, tempo: '15,61 min (DP 11,38)', nota: '3,48 / Med. 4,0', canalPref: '28,66%', canalNum: 28.66, destaque: false },
+      { tipo: 'segmento', categoria: 'Segmento', recorte: 'pequena_empresa', chamados: '8.494', pctBase: '20,22%', fcr: '52,67%', fcrNum: 52.67, tempo: '15,58 min (DP 11,25)', nota: '3,45 / Med. 3,0', canalPref: '29,20%', canalNum: 29.20, destaque: false },
+      { tipo: 'segmento', categoria: 'Segmento', recorte: 'grande_empresa', chamados: '1.973', pctBase: '4,70%', fcr: '52,56%', fcrNum: 52.56, tempo: '15,51 min (DP 11,42)', nota: '3,49 / Med. 4,0', canalPref: '28,43%', canalNum: 28.43, destaque: false },
+      { tipo: 'motivo', categoria: 'Motivo', recorte: 'cancelamento', chamados: '4.134', pctBase: '9,84%', fcr: '53,63%', fcrNum: 53.63, tempo: '15,60 min (DP 11,00)', nota: '3,51 / Med. 4,0', canalPref: '29,78%', canalNum: 29.78, destaque: true },
+      { tipo: 'motivo', categoria: 'Motivo', recorte: 'reclamacao', chamados: '10.585', pctBase: '25,20%', fcr: '53,76%', fcrNum: 53.76, tempo: '15,46 min (DP 11,19)', nota: '3,48 / Med. 4,0', canalPref: '28,94%', canalNum: 28.94, destaque: true },
+      { tipo: 'motivo', categoria: 'Motivo', recorte: 'duvida', chamados: '14.638', pctBase: '34,85%', fcr: '52,90%', fcrNum: 52.90, tempo: '15,66 min (DP 11,53)', nota: '3,47 / Med. 4,0', canalPref: '28,97%', canalNum: 28.97, destaque: false },
+      { tipo: 'motivo', categoria: 'Motivo', recorte: 'solicitacao_tecnica', chamados: '10.492', pctBase: '24,98%', fcr: '52,30%', fcrNum: 52.30, tempo: '15,71 min (DP 11,43)', nota: '3,46 / Med. 4,0', canalPref: '27,95%', canalNum: 27.95, destaque: false },
+      { tipo: 'motivo', categoria: 'Motivo', recorte: 'elogio', chamados: '2.151', pctBase: '5,12%', fcr: '53,74%', fcrNum: 53.74, tempo: '15,35 min (DP 11,25)', nota: '3,46 / Med. 4,0', canalPref: '28,45%', canalNum: 28.45, destaque: false },
+    ];
+
+    function renderTabelaMerge(filtro = 'todos') {
+      const tbody = document.getElementById('corpoTabelaMerge');
+      if (!tbody) return;
+
+      const filtrados = dadosMerge.filter((item) => {
+        if (filtro === 'todos') return true;
+        if (filtro === 'segmento') return item.tipo === 'segmento';
+        if (filtro === 'motivo') return item.tipo === 'motivo';
+        if (filtro === 'atencao') return item.recorte === 'cancelamento' || item.recorte === 'reclamacao';
+        return true;
+      });
+
+      tbody.innerHTML = filtrados.map((row) => {
+        const bgClass = row.destaque ? 'bg-[#F3F6F8]/80 font-medium' : 'hover:bg-[#F3F6F8]';
+        return `
+          <tr class="${bgClass}">
+            <td class="py-3 px-4 font-semibold text-[#2B5C8F]">${row.categoria}</td>
+            <td class="py-3 px-3 font-bold text-[#0A1930]"><code>${row.recorte}</code></td>
+            <td class="py-3 px-3 text-right">${row.chamados}</td>
+            <td class="py-3 px-3 text-right">${row.pctBase}</td>
+            <td class="py-3 px-3 text-right font-semibold text-[#0A1930]">${row.fcr}</td>
+            <td class="py-3 px-3 text-right">${row.tempo}</td>
+            <td class="py-3 px-3 text-right font-semibold">${row.nota}</td>
+            <td class="py-3 px-4 text-right font-semibold text-[#2B5C8F]">${row.canalPref}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // -----------------------------------------------------------------------
+    // 2. NAVEGAÇÃO POR ABAS E FILTROS INTERATIVOS
+    // -----------------------------------------------------------------------
+    function configurarAbas() {
+      const buttons = document.querySelectorAll('.tab-btn');
+      const panels = document.querySelectorAll('.tab-panel');
+
+      buttons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const targetId = btn.getAttribute('data-tab');
+
+          buttons.forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+
+          panels.forEach((panel) => {
+            if (panel.id === targetId) {
+              panel.classList.remove('hidden');
+            } else {
+              panel.classList.add('hidden');
+            }
+          });
+        });
+      });
+    }
+
+    function configurarFiltros() {
+      const pills = document.querySelectorAll('.filter-pill');
+      pills.forEach((pill) => {
+        pill.addEventListener('click', () => {
+          pills.forEach((p) => p.classList.remove('active'));
+          pill.classList.add('active');
+          const filtro = pill.getAttribute('data-filter');
+          renderTabelaMerge(filtro);
+        });
+      });
+    }
+
+    // -----------------------------------------------------------------------
+    // 3. GRÁFICOS COM CHART.JS
+    // -----------------------------------------------------------------------
+    function inicializarGraficos() {
+      if (typeof Chart === 'undefined') return;
+
+      // Gráfico 1: Nota de Satisfação por FCR
+      const ctxSat = document.getElementById('chartFcrSatisfacao');
+      if (ctxSat) {
+        new Chart(ctxSat, {
+          type: 'bar',
+          data: {
+            labels: ['FCR = False (46,92%)', 'FCR = True (53,08%)'],
+            datasets: [
+              {
+                label: 'Nota Média',
+                data: [2.60, 4.24],
+                backgroundColor: ['#0A1930', '#2B5C8F'],
+                borderRadius: 6,
+                maxBarThickness: 64
+              },
+              {
+                label: 'Nota Mediana',
+                data: [3.00, 4.00],
+                backgroundColor: ['#C0C6CE', '#7BA2CC'],
+                borderRadius: 6,
+                maxBarThickness: 64
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              y: {
+                beginAtZero: true,
+                max: 5,
+                ticks: { stepSize: 1 }
+              }
+            },
+            plugins: {
+              legend: { position: 'bottom' }
+            }
+          }
+        });
+      }
+
+      // Gráfico 2: Tempo de Atendimento (min) por FCR
+      const ctxTempo = document.getElementById('chartFcrTempo');
+      if (ctxTempo) {
+        new Chart(ctxTempo, {
+          type: 'bar',
+          data: {
+            labels: ['FCR = False (46,92%)', 'FCR = True (53,08%)'],
+            datasets: [
+              {
+                label: 'Tempo Médio (min)',
+                data: [23.40, 8.71],
+                backgroundColor: ['#0A1930', '#2B5C8F'],
+                borderRadius: 6,
+                maxBarThickness: 64
+              },
+              {
+                label: 'Mediana (min)',
+                data: [22.00, 9.00],
+                backgroundColor: ['#C0C6CE', '#7BA2CC'],
+                borderRadius: 6,
+                maxBarThickness: 64
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              y: {
+                beginAtZero: true,
+                title: { display: true, text: 'Minutos' }
+              }
+            },
+            plugins: {
+              legend: { position: 'bottom' }
+            }
+          }
+        });
+      }
+
+      // Gráfico 3: FCR (%) e Canal Preferido (%) por Motivo
+      const ctxMotivos = document.getElementById('chartMotivos');
+      if (ctxMotivos) {
+        const motivosItens = dadosMerge.filter((d) => d.tipo === 'motivo');
+        new Chart(ctxMotivos, {
+          type: 'bar',
+          data: {
+            labels: motivosItens.map((m) => m.recorte),
+            datasets: [
+              {
+                label: 'FCR (%)',
+                data: motivosItens.map((m) => m.fcrNum),
+                backgroundColor: '#0A1930',
+                borderRadius: 6
+              },
+              {
+                label: 'Atendido no Canal Preferido (%)',
+                data: motivosItens.map((m) => m.canalNum),
+                backgroundColor: '#2B5C8F',
+                borderRadius: 6
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              y: {
+                beginAtZero: true,
+                max: 70,
+                ticks: {
+                  callback: (val) => val + '%'
+                }
+              }
+            },
+            plugins: {
+              legend: { position: 'bottom' }
+            }
+          }
+        });
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // 4. COPIAR POSTAGEM DO LINKEDIN, EXPORTAR PDF E BAIXAR ARQUIVO HTML
+    // -----------------------------------------------------------------------
+    function configurarAcoes() {
+      const btnCopiar = document.getElementById('btnCopiarPost');
+      const textoPost = document.getElementById('textoPostLinkedIn');
+      const feedback = document.getElementById('feedbackCopia');
+
+      if (btnCopiar && textoPost) {
+        btnCopiar.addEventListener('click', () => {
+          const conteudo = textoPost.textContent || '';
+          const areaTemp = document.createElement('textarea');
+          areaTemp.value = conteudo;
+          areaTemp.setAttribute('readonly', '');
+          areaTemp.style.position = 'absolute';
+          areaTemp.style.left = '-9999px';
+          document.body.appendChild(areaTemp);
+          areaTemp.select();
+
+          try {
+            document.execCommand('copy');
+            if (feedback) {
+              feedback.classList.remove('hidden');
+              setTimeout(() => feedback.classList.add('hidden'), 3500);
+            }
+          } catch (err) {
+            if (feedback) {
+              feedback.textContent = 'Selecione e copie o texto manualmente da caixa abaixo.';
+              feedback.classList.remove('hidden');
+            }
+          } finally {
+            document.body.removeChild(areaTemp);
+          }
+        });
+      }
+
+      const btnPrint = document.getElementById('btnPrintPdf');
+      if (btnPrint) {
+        btnPrint.addEventListener('click', () => {
+          window.print();
+        });
+      }
+
+      const btnDownload = document.getElementById('btnDownloadHtml');
+      if (btnDownload) {
+        btnDownload.addEventListener('click', () => {
+          try {
+            const htmlCompleto = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+            const blob = new Blob([htmlCompleto], { type: 'text/html;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'oliveira_bpo_solucoes_diagnostico_sac.html';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+          } catch (err) {
+            // Falha silenciosa caso o ambiente restrinja download direto
+          }
+        });
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      renderTabelaMerge('todos');
+      configurarAbas();
+      configurarFiltros();
+      inicializarGraficos();
+      configurarAcoes();
+    });
+  </script>
+</body>
+</html>
